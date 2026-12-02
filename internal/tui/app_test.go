@@ -4,6 +4,9 @@ import (
 	"testing"
 
 	"github.com/toSuite/kage/internal/config"
+	"github.com/toSuite/kage/internal/emby"
+
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 func TestViewsDoNotPanic(t *testing.T) {
@@ -55,5 +58,83 @@ func TestParseYearRange(t *testing.T) {
 		if minY != tc.wantMin || maxY != tc.wantMax {
 			t.Fatalf("parseYearRange(%q) = (%d,%d), want (%d,%d)", tc.in, minY, maxY, tc.wantMin, tc.wantMax)
 		}
+	}
+}
+
+func TestSeriesBackReturnsToLibraryItems(t *testing.T) {
+	cfg := config.DefaultConfig()
+	cfg.UpsertServer(config.ServerConfig{
+		Name:     "demo",
+		URL:      "https://emby.example.com",
+		Username: "tester",
+		UserID:   "u1",
+		Token:    "tok",
+	})
+	m := NewModel(cfg, false)
+
+	// Start in viewLibraryItems at cursor 2, scroll 1
+	m.mode = viewLibraryItems
+	m.subTitle = "TV Shows"
+	m.subItems = []emby.Item{
+		{ID: "s1", Name: "Show 1", Type: "Series"},
+		{ID: "s2", Name: "Show 2", Type: "Series"},
+		{ID: "s3", Name: "Show 3", Type: "Series"},
+	}
+	m.cursor = 2
+	m.scrollOffset = 1
+
+	// Enter Series from viewLibraryItems
+	next, _ := m.activateItem(m.subItems[2])
+	m = next.(Model)
+
+	// Case 1: Single-season series jumps directly into viewEpisodes
+	m.seasons = []emby.Item{{ID: "sea1", Name: "Season 1", Type: "Season"}}
+	m.episodes = []emby.Item{{ID: "ep1", Name: "Episode 1", Type: "Episode"}}
+	m.mode = viewEpisodes
+	m.subTitle = "Show 3 - Season 1"
+	m.cursor = 0
+	m.scrollOffset = 0
+
+	next, _ = m.updateNavigation(tea.KeyMsg{Type: tea.KeyLeft})
+	m = next.(Model)
+	if m.mode != viewLibraryItems {
+		t.Fatalf("single-season back mode = %v, want viewLibraryItems", m.mode)
+	}
+	if m.cursor != 2 || m.scrollOffset != 1 {
+		t.Fatalf("single-season back cursor/scroll = (%d,%d), want (2,1)", m.cursor, m.scrollOffset)
+	}
+	if m.subTitle != "TV Shows" {
+		t.Fatalf("single-season back subTitle = %q, want %q", m.subTitle, "TV Shows")
+	}
+
+	// Case 2: Multi-season series: viewEpisodes -> viewSeasons -> viewLibraryItems
+	next, _ = m.activateItem(m.subItems[2])
+	m = next.(Model)
+	m.seasons = []emby.Item{
+		{ID: "sea1", Name: "Season 1", Type: "Season"},
+		{ID: "sea2", Name: "Season 2", Type: "Season"},
+	}
+	m.mode = viewSeasons
+	m.subTitle = "Show 3"
+	m.cursor = 1
+	m.scrollOffset = 0
+
+	next, _ = m.activateItem(m.seasons[1])
+	m = next.(Model)
+	m.mode = viewEpisodes
+	m.subTitle = "Show 3 - Season 2"
+
+	// First left -> viewSeasons
+	next, _ = m.updateNavigation(tea.KeyMsg{Type: tea.KeyLeft})
+	m = next.(Model)
+	if m.mode != viewSeasons || m.cursor != 1 || m.subTitle != "Show 3" {
+		t.Fatalf("multi-season first back = (mode=%v, cursor=%d, title=%q), want (viewSeasons, 1, Show 3)", m.mode, m.cursor, m.subTitle)
+	}
+
+	// Second left -> viewLibraryItems
+	next, _ = m.updateNavigation(tea.KeyMsg{Type: tea.KeyLeft})
+	m = next.(Model)
+	if m.mode != viewLibraryItems || m.cursor != 2 || m.scrollOffset != 1 || m.subTitle != "TV Shows" {
+		t.Fatalf("multi-season second back = (mode=%v, cursor=%d, scroll=%d, title=%q)", m.mode, m.cursor, m.scrollOffset, m.subTitle)
 	}
 }

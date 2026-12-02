@@ -196,11 +196,15 @@ type Model struct {
 	editingYear   bool
 
 	// Saved parent cursors so pressing ← restores exact scroll position
-	homeCursor   int
-	homeScroll   int
-	seasonCursor int
-	seasonScroll int
-	serverCursor int
+	homeCursor         int
+	homeScroll         int
+	seasonCursor       int
+	seasonScroll       int
+	serverCursor       int
+	seriesReturnMode   viewMode
+	seriesReturnCursor int
+	seriesReturnScroll int
+	seriesReturnTitle  string
 
 	// Inputs
 	searchInput      textinput.Model

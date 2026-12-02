@@ -525,19 +525,14 @@ func (m Model) updateNavigation(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case viewEpisodes:
 			if len(m.seasons) > 1 {
 				m.mode = viewSeasons
+				m.subTitle = m.activeSeries.Name
 				m.cursor = m.seasonCursor
 				m.scrollOffset = m.seasonScroll
 			} else {
-				m.mode = viewHome
-				m.focus = focusList
-				m.cursor = m.homeCursor
-				m.scrollOffset = m.homeScroll
+				m.returnFromSeries()
 			}
 		case viewSeasons:
-			m.mode = viewHome
-			m.focus = focusList
-			m.cursor = m.homeCursor
-			m.scrollOffset = m.homeScroll
+			m.returnFromSeries()
 		case viewSimilar:
 			if m.configPlayback != nil {
 				m.mode = viewPlayConfig
@@ -738,6 +733,22 @@ func (m Model) isPlayableItem(chosen emby.Item) bool {
 	}
 }
 
+func (m *Model) returnFromSeries() {
+	target := m.seriesReturnMode
+	if target == viewLogin {
+		target = viewHome
+	}
+	m.mode = target
+	if target == viewHome {
+		m.focus = focusList
+	}
+	m.cursor = m.seriesReturnCursor
+	m.scrollOffset = m.seriesReturnScroll
+	if m.seriesReturnTitle != "" {
+		m.subTitle = m.seriesReturnTitle
+	}
+}
+
 func (m Model) activateItem(chosen emby.Item) (tea.Model, tea.Cmd) {
 	switch {
 	case m.mode == viewHome && m.tab == tabLibraries, chosen.Type == "BoxSet":
@@ -756,6 +767,10 @@ func (m Model) activateItem(chosen emby.Item) (tea.Model, tea.Cmd) {
 		return m, m.loadLibraryItemsCmd(chosen)
 
 	case chosen.Type == "Series":
+		m.seriesReturnMode = m.mode
+		m.seriesReturnCursor = m.cursor
+		m.seriesReturnScroll = m.scrollOffset
+		m.seriesReturnTitle = m.subTitle
 		if m.mode == viewHome {
 			m.homeCursor = m.cursor
 			m.homeScroll = m.scrollOffset
