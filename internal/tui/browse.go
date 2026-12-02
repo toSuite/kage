@@ -805,7 +805,7 @@ func (m Model) activateItem(chosen emby.Item) (tea.Model, tea.Cmd) {
 
 func (m Model) viewTopServerBar() string {
 	var parts []string
-	parts = append(parts, titleStyle.Render("▶ kage"))
+	parts = append(parts, titleStyle.Render("▶ kage")+dimStyle.Render(m.version))
 
 	for i, s := range m.cfg.Servers {
 		label := s.DisplayName()

@@ -15,6 +15,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+// RepoURL is the project's public GitHub repository URL.
+const RepoURL = "https://github.com/toSuite/kage"
+
 type viewMode int
 
 const (
@@ -148,9 +151,10 @@ var (
 )
 
 type Model struct {
-	cfg    *config.Config
-	srv    *config.ServerConfig
-	client *emby.Client
+	cfg     *config.Config
+	srv     *config.ServerConfig
+	client  *emby.Client
+	version string
 
 	mode   viewMode
 	tab    homeTab
@@ -238,7 +242,10 @@ type Model struct {
 	selectedSubIdx    int // 0 = default, 1 = off, 2..N = SubtitleStreams[idx-2]
 }
 
-func NewModel(cfg *config.Config, forceLogin bool) Model {
+func NewModel(cfg *config.Config, forceLogin bool, version string) Model {
+	if strings.TrimSpace(version) == "" {
+		version = "dev"
+	}
 	si := textinput.New()
 	si.Placeholder = "Search movies or series... (Enter)"
 	si.CharLimit = 100
@@ -277,6 +284,7 @@ func NewModel(cfg *config.Config, forceLogin bool) Model {
 
 	m := Model{
 		cfg:              cfg,
+		version:          version,
 		width:            96,
 		height:           28,
 		searchInput:      si,
@@ -622,7 +630,7 @@ func (m Model) View() string {
 		if m.srv != nil {
 			serverLabel = fmt.Sprintf("[%s (%s)]", m.srv.DisplayName(), m.srv.Username)
 		}
-		header := titleStyle.Render("▶ kage") + "  " + dimStyle.Render(serverLabel)
+		header := titleStyle.Render("▶ kage") + dimStyle.Render(m.version) + "  " + dimStyle.Render(serverLabel)
 		b.WriteString(header + "\n\n")
 	}
 

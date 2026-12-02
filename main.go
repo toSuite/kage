@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime/debug"
+	"strings"
 
 	"github.com/toSuite/kage/internal/config"
 	"github.com/toSuite/kage/internal/i18n"
@@ -13,7 +15,33 @@ import (
 
 var Version = "dev"
 
+func resolveVersion() string {
+	v := strings.TrimSpace(Version)
+	if v == "" || v == "dev" {
+		if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+			v = bi.Main.Version
+		}
+	}
+	if v == "" {
+		return "dev"
+	}
+	if v != "dev" && !strings.HasPrefix(v, "v") {
+		return "v" + v
+	}
+	return v
+}
+
 func main() {
+	ver := resolveVersion()
+
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "-v", "--version", "version":
+			fmt.Printf("kage %s (%s)\n", ver, tui.RepoURL)
+			return
+		}
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to load config: %v\n", err)
@@ -24,9 +52,6 @@ func main() {
 	forceLogin := false
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
-		case "-v", "--version", "version":
-			fmt.Printf("kage %s\n", Version)
-			return
 		case "login":
 			forceLogin = true
 		case "config":
@@ -45,7 +70,7 @@ func main() {
 		}
 	}
 
-	p := tea.NewProgram(tui.NewModel(cfg, forceLogin), tea.WithAltScreen())
+	p := tea.NewProgram(tui.NewModel(cfg, forceLogin, ver), tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)

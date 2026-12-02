@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/toSuite/kage/internal/config"
@@ -11,7 +12,7 @@ import (
 
 func TestViewsDoNotPanic(t *testing.T) {
 	cfg := config.DefaultConfig()
-	m := NewModel(cfg, true)
+	m := NewModel(cfg, true, "v0.1.1")
 	if out := m.View(); out == "" {
 		t.Fatal("expected non-empty login view")
 	}
@@ -23,15 +24,19 @@ func TestViewsDoNotPanic(t *testing.T) {
 		UserID:   "u1",
 		Token:    "tok",
 	})
-	m2 := NewModel(cfg, false)
+	m2 := NewModel(cfg, false, "v0.1.1")
 	m2.tab = tabSearch
 	if out := m2.View(); out == "" {
 		t.Fatal("expected non-empty search view")
 	}
 
 	m2.openServerList()
-	if out := m2.View(); out == "" {
+	out := m2.View()
+	if out == "" {
 		t.Fatal("expected non-empty servers view")
+	}
+	if !strings.Contains(out, "v0.1.1") || !strings.Contains(out, RepoURL) {
+		t.Fatalf("expected version and repo URL in settings view, got:\n%s", out)
 	}
 }
 
@@ -70,7 +75,7 @@ func TestSeriesBackReturnsToLibraryItems(t *testing.T) {
 		UserID:   "u1",
 		Token:    "tok",
 	})
-	m := NewModel(cfg, false)
+	m := NewModel(cfg, false, "v0.1.1")
 
 	// Start in viewLibraryItems at cursor 2, scroll 1
 	m.mode = viewLibraryItems

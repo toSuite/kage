@@ -420,6 +420,11 @@ func (m Model) viewServersScreen() string {
 		b.WriteString("\n" + selectedStyle.Render(i18n.T("new_ua_prompt")) + m.uaInput.View() + "\n")
 	}
 
+	// Section 3: About
+	b.WriteString("\n" + dimStyle.Render(i18n.T("sec_about")) + "\n")
+	b.WriteString("  " + dimStyle.Render(i18n.Tf("about_version", m.version)) + "\n")
+	b.WriteString("  " + dimStyle.Render(i18n.Tf("about_github", RepoURL)) + "\n")
+
 	b.WriteString("\n" + dimStyle.Render(i18n.T("servers_help")))
 	return boxStyle.Render(b.String())
 }
