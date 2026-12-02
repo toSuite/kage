@@ -1,0 +1,22 @@
+# Binaries
+kage
+kage.exe
+emby-cli
+emby-cli.exe
+dist/
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test & coverage
+*.test
+*.out
+coverage.txt
+
+# Local config / secrets (never commit user tokens!)
+config.json
+.env
+.DS_Store
+Thumbs.db
