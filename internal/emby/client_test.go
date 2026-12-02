@@ -1,6 +1,11 @@
 package emby
 
 import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -50,5 +55,54 @@ func TestItemDisplayTitle(t *testing.T) {
 	}
 	if got := mv.DisplayTitle(); got != "Inception (2010)" {
 		t.Fatalf("unexpected movie title: %s", got)
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestGetNextEpisode(t *testing.T) {
+	cfg := config.DefaultConfig()
+	srv := &config.ServerConfig{URL: "https://emby.example.com", UserID: "u1", Token: "tok"}
+	c := NewClient(cfg, srv)
+	c.Cache = nil
+	c.HTTP = &http.Client{
+		Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			if !strings.HasSuffix(r.URL.Path, "/Shows/series1/Episodes") {
+				return &http.Response{
+					StatusCode: http.StatusNotFound,
+					Body:       io.NopCloser(strings.NewReader("not found")),
+					Header:     make(http.Header),
+				}, nil
+			}
+			items := []Item{
+				{ID: "ep1", Name: "Ep 1", Type: "Episode", SeriesID: "series1"},
+				{ID: "ep2", Name: "Ep 2", Type: "Episode", SeriesID: "series1"},
+			}
+			var buf bytes.Buffer
+			_ = json.NewEncoder(&buf).Encode(ItemsResponse{Items: items, TotalRecordCount: len(items)})
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(&buf),
+				Header:     http.Header{"Content-Type": []string{"application/json"}},
+			}, nil
+		}),
+	}
+
+	next, err := c.GetNextEpisode(context.Background(), Item{ID: "ep1", Type: "Episode", SeriesID: "series1"})
+	if err != nil {
+		t.Fatalf("GetNextEpisode error: %v", err)
+	}
+	if next == nil || next.ID != "ep2" {
+		t.Fatalf("expected ep2, got %+v", next)
+	}
+
+	none, err := c.GetNextEpisode(context.Background(), Item{ID: "ep2", Type: "Episode", SeriesID: "series1"})
+	if err != nil {
+		t.Fatalf("GetNextEpisode last ep error: %v", err)
+	}
+	if none != nil {
+		t.Fatalf("expected nil after last episode, got %+v", none)
 	}
 }

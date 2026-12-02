@@ -38,18 +38,27 @@ func (s ServerConfig) DisplayName() string {
 }
 
 type Config struct {
-	DeviceID          string         `json:"device_id"`
-	DeviceName        string         `json:"device_name"`
-	ClientName        string         `json:"client_name"`
-	ClientVer         string         `json:"client_version"`
-	UserAgent         string         `json:"user_agent"`
-	MPVPath           string         `json:"mpv_path,omitempty"`
-	MPVExtraArgs      []string       `json:"mpv_extra_args,omitempty"`
-	InterpolationMode string         `json:"interpolation_mode,omitempty"` // "oversample", "mitchell", "off"
-	Language          string         `json:"language,omitempty"`           // "auto", "zh", "en"
-	HeartbeatSec      int            `json:"heartbeat_sec"`
-	ActiveServer      string         `json:"active_server"`
-	Servers           []ServerConfig `json:"servers"`
+	DeviceID            string         `json:"device_id"`
+	DeviceName          string         `json:"device_name"`
+	ClientName          string         `json:"client_name"`
+	ClientVer           string         `json:"client_version"`
+	UserAgent           string         `json:"user_agent"`
+	MPVPath             string         `json:"mpv_path,omitempty"`
+	MPVExtraArgs        []string       `json:"mpv_extra_args,omitempty"`
+	InterpolationMode   string         `json:"interpolation_mode,omitempty"` // "oversample", "mitchell", "off"
+	DisableAutoPlayNext bool           `json:"disable_auto_play_next,omitempty"`
+	Language            string         `json:"language,omitempty"` // "auto", "zh", "en"
+	HeartbeatSec        int            `json:"heartbeat_sec"`
+	ActiveServer        string         `json:"active_server"`
+	Servers             []ServerConfig `json:"servers"`
+}
+
+func (c *Config) AutoPlayNextEnabled() bool {
+	return !c.DisableAutoPlayNext
+}
+
+func (c *Config) SetAutoPlayNext(enabled bool) {
+	c.DisableAutoPlayNext = !enabled
 }
 
 func ConfigPath() (string, error) {

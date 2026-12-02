@@ -213,13 +213,14 @@ func (m Model) updateServers(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 
-	// Total items = len(Servers) + 5 (+ Add, Global UA, Language, Default 60fps, Clear Cache)
+	// Total items = len(Servers) + 6 (+ Add, Global UA, Language, Default 60fps, Auto-Play Next, Clear Cache)
 	addIdx := len(m.cfg.Servers)
 	uaIdx := len(m.cfg.Servers) + 1
 	langIdx := len(m.cfg.Servers) + 2
 	interpIdx := len(m.cfg.Servers) + 3
-	cacheIdx := len(m.cfg.Servers) + 4
-	total := len(m.cfg.Servers) + 5
+	autoPlayIdx := len(m.cfg.Servers) + 4
+	cacheIdx := len(m.cfg.Servers) + 5
+	total := len(m.cfg.Servers) + 6
 
 	openUA := func() (tea.Model, tea.Cmd) {
 		m.editingGlobalUA = true
@@ -255,6 +256,13 @@ func (m Model) updateServers(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		_ = m.cfg.Save()
 		m.statusMsg = i18n.Tf("global_interp", m.interpDisplayLabel())
+		return m, nil
+	}
+
+	toggleAutoPlay := func() (tea.Model, tea.Cmd) {
+		m.cfg.SetAutoPlayNext(!m.cfg.AutoPlayNextEnabled())
+		_ = m.cfg.Save()
+		m.statusMsg = i18n.Tf("global_autoplay_next", m.autoPlayDisplayLabel())
 		return m, nil
 	}
 
@@ -302,6 +310,9 @@ func (m Model) updateServers(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.serverCursor == interpIdx {
 			return cycleInterp()
 		}
+		if m.serverCursor == autoPlayIdx {
+			return toggleAutoPlay()
+		}
 	case "d":
 		if m.serverCursor < len(m.cfg.Servers) {
 			target := m.cfg.Servers[m.serverCursor]
@@ -340,6 +351,9 @@ func (m Model) updateServers(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.serverCursor == interpIdx {
 			return cycleInterp()
 		}
+		if m.serverCursor == autoPlayIdx {
+			return toggleAutoPlay()
+		}
 		if m.serverCursor == cacheIdx {
 			return clearCache()
 		}
@@ -363,6 +377,13 @@ func (m Model) interpDisplayLabel() string {
 	default:
 		return i18n.T("cfg_interp_oversample")
 	}
+}
+
+func (m Model) autoPlayDisplayLabel() string {
+	if m.cfg.AutoPlayNextEnabled() {
+		return i18n.T("cfg_on")
+	}
+	return i18n.T("cfg_off")
 }
 
 func (m Model) viewServersScreen() string {
@@ -389,7 +410,8 @@ func (m Model) viewServersScreen() string {
 	uaIdx := len(m.cfg.Servers) + 1
 	langIdx := len(m.cfg.Servers) + 2
 	interpIdx := len(m.cfg.Servers) + 3
-	cacheIdx := len(m.cfg.Servers) + 4
+	autoPlayIdx := len(m.cfg.Servers) + 4
+	cacheIdx := len(m.cfg.Servers) + 5
 
 	if m.serverCursor == addIdx {
 		b.WriteString(selectedStyle.Render("▸ "+i18n.T("add_server")) + "\n")
@@ -406,6 +428,7 @@ func (m Model) viewServersScreen() string {
 		{uaIdx, i18n.Tf("global_ua", m.cfg.UserAgent)},
 		{langIdx, i18n.Tf("global_lang", i18n.DisplayName(m.cfg.Language))},
 		{interpIdx, i18n.Tf("global_interp", m.interpDisplayLabel())},
+		{autoPlayIdx, i18n.Tf("global_autoplay_next", m.autoPlayDisplayLabel())},
 		{cacheIdx, i18n.T("clear_cache")},
 	}
 	for _, r := range generalRows {

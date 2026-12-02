@@ -143,3 +143,46 @@ func TestSeriesBackReturnsToLibraryItems(t *testing.T) {
 		t.Fatalf("multi-season second back = (mode=%v, cursor=%d, scroll=%d, title=%q)", m.mode, m.cursor, m.scrollOffset, m.subTitle)
 	}
 }
+
+func TestNextUpCountdownAndCancel(t *testing.T) {
+	cfg := config.DefaultConfig()
+	cfg.UpsertServer(config.ServerConfig{
+		Name:     "demo",
+		URL:      "https://emby.example.com",
+		Username: "tester",
+		UserID:   "u1",
+		Token:    "tok",
+	})
+	m := NewModel(cfg, false, "v0.1.2")
+	m.returnMode = viewHome
+	prev := emby.Item{ID: "ep1", Name: "Ep 1", Type: "Episode", SeriesID: "s1"}
+	nextEp := emby.Item{ID: "ep2", Name: "Ep 2", Type: "Episode", SeriesID: "s1"}
+	m.playingItem = prev
+
+	// Next episode loaded -> enters viewNextUp with 5s countdown
+	updated, cmd := m.Update(nextEpisodeLoadedMsg{prev: prev, next: &nextEp})
+	m = updated.(Model)
+	if m.mode != viewNextUp || m.nextUpCountdown != 5 || m.nextUpItem == nil || m.nextUpItem.ID != "ep2" {
+		t.Fatalf("expected viewNextUp with 5s countdown, got mode=%v countdown=%d item=%+v", m.mode, m.nextUpCountdown, m.nextUpItem)
+	}
+	if cmd == nil {
+		t.Fatal("expected tick cmd")
+	}
+	if out := m.View(); !strings.Contains(out, "Ep 2") {
+		t.Fatalf("expected next episode title in viewNextUp, got:\n%s", out)
+	}
+
+	// Tick decrements countdown
+	updated, _ = m.Update(nextUpTickMsg{seq: m.nextUpSeq})
+	m = updated.(Model)
+	if m.nextUpCountdown != 4 {
+		t.Fatalf("expected countdown=4, got %d", m.nextUpCountdown)
+	}
+
+	// Esc cancels and returns to viewHome
+	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
+	m = updated.(Model)
+	if m.mode != viewHome || m.nextUpItem != nil {
+		t.Fatalf("expected cancel to return to viewHome, got mode=%v item=%+v", m.mode, m.nextUpItem)
+	}
+}

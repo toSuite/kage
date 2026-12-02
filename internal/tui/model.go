@@ -31,6 +31,7 @@ const (
 	viewSimilar
 	viewPlayConfig
 	viewPlaying
+	viewNextUp
 )
 
 type homeTab int
@@ -104,6 +105,16 @@ type genresLoadedMsg struct {
 }
 
 type statusTickMsg string
+
+type nextEpisodeLoadedMsg struct {
+	prev emby.Item
+	next *emby.Item
+	err  error
+}
+
+type nextUpTickMsg struct {
+	seq int
+}
 
 // Styles
 var (
@@ -220,12 +231,15 @@ type Model struct {
 	editingGlobalUA  bool
 
 	// Status
-	loading      bool
-	statusMsg    string
-	errMsg       string
-	playingItem  emby.Item
-	playStatusCh chan string
-	playCancel   context.CancelFunc
+	loading         bool
+	statusMsg       string
+	errMsg          string
+	playingItem     emby.Item
+	playStatusCh    chan string
+	playCancel      context.CancelFunc
+	nextUpItem      *emby.Item
+	nextUpCountdown int
+	nextUpSeq       int
 
 	// Play configuration (source -> audio -> subtitle)
 	returnMode        viewMode
@@ -559,14 +573,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case playFinishedMsg:
-		if m.returnMode != 0 && m.returnMode != viewPlayConfig && m.returnMode != viewPlaying {
-			m.mode = m.returnMode
-		} else {
-			m.mode = viewHome
-			if len(m.episodes) > 0 && msg.item.Type == "Episode" {
-				m.mode = viewEpisodes
-			}
+		// Refresh resume list in background (bypass cache so progress is fresh)
+		if m.client != nil {
+			m.client.ClearCache("resume")
 		}
+		if msg.err == nil && msg.result != nil && msg.result.Completed &&
+			msg.item.Type == "Episode" && msg.item.SeriesID != "" &&
+			m.cfg.AutoPlayNextEnabled() && m.client != nil {
+			m.errMsg = ""
+			m.statusMsg = i18n.T("st_checking_next")
+			return m, tea.Batch(m.loadResumeCmd(), m.loadNextEpisodeCmd(msg.item))
+		}
+		m.finishPlayReturn(msg.item)
 		if msg.err != nil {
 			m.errMsg = msg.err.Error()
 		} else {
@@ -576,15 +594,39 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.statusMsg = i18n.T("st_play_completed")
 			}
 		}
-		// Refresh resume list in background (bypass cache so progress is fresh)
-		if m.client != nil {
-			m.client.ClearCache("resume")
-		}
 		return m, m.loadResumeCmd()
+
+	case nextEpisodeLoadedMsg:
+		if msg.err == nil && msg.next != nil {
+			m.nextUpItem = msg.next
+			m.nextUpCountdown = 5
+			m.nextUpSeq++
+			m.mode = viewNextUp
+			m.errMsg = ""
+			m.statusMsg = ""
+			return m, nextUpTickCmd(m.nextUpSeq)
+		}
+		m.finishPlayReturn(msg.prev)
+		m.errMsg = ""
+		m.statusMsg = i18n.T("st_play_completed")
+		return m, nil
+
+	case nextUpTickMsg:
+		if m.mode != viewNextUp || msg.seq != m.nextUpSeq || m.nextUpItem == nil {
+			return m, nil
+		}
+		m.nextUpCountdown--
+		if m.nextUpCountdown <= 0 {
+			return m.startNextEpisode(*m.nextUpItem)
+		}
+		return m, nextUpTickCmd(m.nextUpSeq)
 
 	case tea.KeyMsg:
 		if msg.String() == "ctrl+c" {
 			return m, tea.Quit
+		}
+		if m.mode == viewNextUp {
+			return m.updateNextUp(msg)
 		}
 		if m.mode == viewPlaying {
 			if msg.String() == "esc" || msg.String() == "q" {
@@ -645,6 +687,8 @@ func (m Model) View() string {
 		b.WriteString(m.viewPlayConfigScreen())
 	case viewPlaying:
 		b.WriteString(m.viewPlayingScreen())
+	case viewNextUp:
+		b.WriteString(m.viewNextUpScreen())
 	default:
 		b.WriteString(m.viewBrowseScreen())
 	}
@@ -661,4 +705,48 @@ func (m Model) View() string {
 	}
 
 	return b.String()
+}
+
+func (m *Model) finishPlayReturn(item emby.Item) {
+	if m.returnMode != 0 && m.returnMode != viewPlayConfig && m.returnMode != viewPlaying && m.returnMode != viewNextUp {
+		m.mode = m.returnMode
+	} else {
+		m.mode = viewHome
+		if len(m.episodes) > 0 && item.Type == "Episode" {
+			m.mode = viewEpisodes
+		}
+	}
+}
+
+func (m Model) startNextEpisode(next emby.Item) (tea.Model, tea.Cmd) {
+	playCtx, cancel := context.WithCancel(context.Background())
+	ch := make(chan string, 16)
+	m.nextUpItem = nil
+	m.nextUpSeq++
+	m.playCancel = cancel
+	m.playStatusCh = ch
+	m.playingItem = next
+	m.mode = viewPlaying
+	m.errMsg = ""
+	m.statusMsg = i18n.T("st_play_starting")
+	return m, tea.Batch(m.startPlayCmd(playCtx, next, ch), waitPlayStatus(ch))
+}
+
+func (m Model) updateNextUp(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "enter", "right", "l":
+		if m.nextUpItem != nil {
+			return m.startNextEpisode(*m.nextUpItem)
+		}
+		return m, nil
+	case "left", "h", "esc", "backspace", "q":
+		prev := m.playingItem
+		m.nextUpSeq++
+		m.nextUpItem = nil
+		m.finishPlayReturn(prev)
+		m.errMsg = ""
+		m.statusMsg = i18n.T("st_next_cancelled")
+		return m, nil
+	}
+	return m, nil
 }

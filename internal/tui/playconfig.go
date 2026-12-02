@@ -239,3 +239,17 @@ func (m Model) viewPlayingScreen() string {
 	b.WriteString(dimStyle.Render(i18n.T("playing_hint2")) + "\n")
 	return boxStyle.Render(b.String())
 }
+
+func (m Model) viewNextUpScreen() string {
+	var b strings.Builder
+	b.WriteString(selectedStyle.Render("▶ "+i18n.T("next_up_title")) + "\n\n")
+	if m.nextUpItem != nil {
+		b.WriteString(normalStyle.Render(m.nextUpItem.DisplayTitle()) + "\n")
+		if ov := strings.TrimSpace(m.nextUpItem.Overview); ov != "" {
+			b.WriteString("\n" + dimStyle.Render(truncateWidth(strings.ReplaceAll(ov, "\n", " "), 78)) + "\n")
+		}
+	}
+	b.WriteString("\n" + ratingStyle.Render(i18n.Tf("next_up_countdown", m.nextUpCountdown)) + "\n\n")
+	b.WriteString(dimStyle.Render(i18n.T("next_up_help")))
+	return boxStyle.Render(b.String())
+}

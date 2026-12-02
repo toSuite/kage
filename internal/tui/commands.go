@@ -264,6 +264,22 @@ func waitPlayStatus(ch <-chan string) tea.Cmd {
 	}
 }
 
+func (m Model) loadNextEpisodeCmd(current emby.Item) tea.Cmd {
+	client := m.client
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		next, err := client.GetNextEpisode(ctx, current)
+		return nextEpisodeLoadedMsg{prev: current, next: next, err: err}
+	}
+}
+
+func nextUpTickCmd(seq int) tea.Cmd {
+	return tea.Tick(time.Second, func(time.Time) tea.Msg {
+		return nextUpTickMsg{seq: seq}
+	})
+}
+
 func (m Model) loadPlayConfigCmd(item emby.Item) tea.Cmd {
 	client := m.client
 	return func() tea.Msg {

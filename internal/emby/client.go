@@ -622,9 +622,11 @@ func (c *Client) GetEpisodes(ctx context.Context, seriesID, seasonID string) ([]
 		return res.Items, nil
 	}
 	q := url.Values{
-		"UserId":   {c.UserID},
-		"SeasonId": {seasonID},
-		"Fields":   {"Overview,UserData,MediaSources"},
+		"UserId": {c.UserID},
+		"Fields": {"Overview,UserData,MediaSources"},
+	}
+	if seasonID != "" {
+		q.Set("SeasonId", seasonID)
 	}
 	path := fmt.Sprintf("/Shows/%s/Episodes", seriesID)
 	if err := c.doJSON(ctx, http.MethodGet, path, q, nil, &res); err != nil {
@@ -634,6 +636,44 @@ func (c *Client) GetEpisodes(ctx context.Context, seriesID, seasonID string) ([]
 		c.Cache.SetJSON("episodes", cacheKey, TTLSeasons, res)
 	}
 	return res.Items, nil
+}
+
+// GetNextEpisode returns the episode immediately following current within the same series
+// (including across season boundaries), or nil if current is the last episode.
+func (c *Client) GetNextEpisode(ctx context.Context, current Item) (*Item, error) {
+	if current.Type != "Episode" || current.SeriesID == "" {
+		return nil, nil
+	}
+	findAfter := func(items []Item) *Item {
+		for i, it := range items {
+			if it.ID == current.ID && i+1 < len(items) {
+				next := items[i+1]
+				return &next
+			}
+		}
+		return nil
+	}
+
+	// Fast path: ask Emby/Jellyfin for adjacent episodes only.
+	q := url.Values{
+		"UserId":     {c.UserID},
+		"AdjacentTo": {current.ID},
+		"Fields":     {"Overview,UserData,MediaSources"},
+	}
+	path := fmt.Sprintf("/Shows/%s/Episodes", current.SeriesID)
+	var adj ItemsResponse
+	if err := c.doJSON(ctx, http.MethodGet, path, q, nil, &adj); err == nil {
+		if next := findAfter(adj.Items); next != nil {
+			return next, nil
+		}
+	}
+
+	// Fallback: fetch full series episode list (cached) and locate successor.
+	all, err := c.GetEpisodes(ctx, current.SeriesID, "")
+	if err != nil {
+		return nil, err
+	}
+	return findAfter(all), nil
 }
 
 func (c *Client) GetSimilarItems(ctx context.Context, itemID string, limit int) ([]Item, error) {
