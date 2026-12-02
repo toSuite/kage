@@ -43,15 +43,21 @@
 brew install toSuite/tap/kage
 ```
 
-### 2. 直接下载预编译二进制
+### 2. Scoop（Windows）
+```powershell
+scoop bucket add tosuite https://github.com/toSuite/scoop-bucket
+scoop install kage
+```
+
+### 3. 直接下载预编译二进制
 前往 [GitHub Releases](https://github.com/toSuite/kage/releases) 下载对应平台的压缩包。
 
-### 3. 通过 Go 安装
+### 4. 通过 Go 安装
 ```bash
 go install github.com/toSuite/kage@latest
 ```
 
-### 4. 从源码编译
+### 5. 从源码编译
 ```bash
 go build -o kage .
 ```

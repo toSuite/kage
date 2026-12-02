@@ -43,15 +43,21 @@ Automatically installs `mpv` as a dependency:
 brew install toSuite/tap/kage
 ```
 
-### 2. Download Pre-built Binary
+### 2. Scoop (Windows)
+```powershell
+scoop bucket add tosuite https://github.com/toSuite/scoop-bucket
+scoop install kage
+```
+
+### 3. Download Pre-built Binary
 Download the archive for your platform from [GitHub Releases](https://github.com/toSuite/kage/releases).
 
-### 3. Install via Go
+### 4. Install via Go
 ```bash
 go install github.com/toSuite/kage@latest
 ```
 
-### 4. Build from Source
+### 5. Build from Source
 ```bash
 go build -o kage .
 ```

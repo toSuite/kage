@@ -70,14 +70,16 @@ brews:
     test: |
       system "#{bin}/kage", "--version"
 
-# Ready for Scoop — uncomment once toSuite/scoop-bucket is created:
-#
-# scoops:
-#   - name: kage
-#     repository:
-#       owner: toSuite
-#       name: scoop-bucket
-#       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
-#     homepage: "https://github.com/toSuite/kage"
-#     description: "Cross-platform terminal media client for Emby / Jellyfin (MPV + Heartbeat Sync)"
-#     license: "MIT"
+scoops:
+  - name: kage
+    directory: bucket
+    repository:
+      owner: toSuite
+      name: scoop-bucket
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    homepage: "https://github.com/toSuite/kage"
+    description: "Cross-platform terminal media client for Emby / Jellyfin (MPV + Heartbeat Sync)"
+    license: "MIT"
