@@ -37,15 +37,21 @@
 
 ## 安装方式
 
-### 1. 直接下载预编译二进制
+### 1. Homebrew（macOS & Linux）
+会自动安装依赖 `mpv`：
+```bash
+brew install toSuite/tap/kage
+```
+
+### 2. 直接下载预编译二进制
 前往 [GitHub Releases](https://github.com/toSuite/kage/releases) 下载对应平台的压缩包。
 
-### 2. 通过 Go 安装
+### 3. 通过 Go 安装
 ```bash
 go install github.com/toSuite/kage@latest
 ```
 
-### 3. 从源码编译
+### 4. 从源码编译
 ```bash
 go build -o kage .
 ```

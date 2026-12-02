@@ -52,21 +52,25 @@ changelog:
       - "^test:"
       - "^chore:"
 
-# Ready for package managers — uncomment once toSuite/homebrew-tap or toSuite/scoop-bucket is created:
-#
-# brews:
-#   - name: kage
-#     repository:
-#       owner: toSuite
-#       name: homebrew-tap
-#       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
-#     homepage: "https://github.com/toSuite/kage"
-#     description: "Cross-platform terminal media client for Emby / Jellyfin (MPV + Heartbeat Sync)"
-#     license: "MIT"
-#     dependencies:
-#       - name: mpv
-#     test: |
-#       system "#{bin}/kage", "--version"
+brews:
+  - name: kage
+    directory: Formula
+    repository:
+      owner: toSuite
+      name: homebrew-tap
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    homepage: "https://github.com/toSuite/kage"
+    description: "Cross-platform terminal media client for Emby / Jellyfin (MPV + Heartbeat Sync)"
+    license: "MIT"
+    dependencies:
+      - name: mpv
+    test: |
+      system "#{bin}/kage", "--version"
+
+# Ready for Scoop — uncomment once toSuite/scoop-bucket is created:
 #
 # scoops:
 #   - name: kage

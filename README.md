@@ -37,15 +37,21 @@ Only [`mpv`](https://mpv.io/) is required on your system:
 
 ## Installation
 
-### 1. Download Pre-built Binary
+### 1. Homebrew (macOS & Linux)
+Automatically installs `mpv` as a dependency:
+```bash
+brew install toSuite/tap/kage
+```
+
+### 2. Download Pre-built Binary
 Download the archive for your platform from [GitHub Releases](https://github.com/toSuite/kage/releases).
 
-### 2. Install via Go
+### 3. Install via Go
 ```bash
 go install github.com/toSuite/kage@latest
 ```
 
-### 3. Build from Source
+### 4. Build from Source
 ```bash
 go build -o kage .
 ```
