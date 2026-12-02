@@ -1,23 +1,28 @@
-# kage (影)
+# kage
 
-A lightweight, single-binary terminal media client for **Emby** and **Jellyfin**, built with **Go + Bubble Tea + MPV**.  
-跨平台、零运行环境依赖的 Emby / Jellyfin 终端影音播放器，专为 **Windows / macOS (Apple Silicon & Intel) / Linux (Arch & CachyOS)** 设计。
+English | [简体中文](README.zh-CN.md)
 
----
+[![CI](https://github.com/toSuite/kage/actions/workflows/ci.yml/badge.svg)](https://github.com/toSuite/kage/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/toSuite/kage)](https://github.com/toSuite/kage/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Features / 核心特性
-
-- **Single Static Binary / 单文件零依赖**：`CGO_ENABLED=0` 静态编译（~10 MB），唯一外部依赖是系统中的 `mpv`。
-- **3-Tier Arrow-Key Navigation / 三层方向键导航**：纯靠 `↑ ↓ ← →` 即可在「顶层服务器栏 ↔ 功能栏（继续观看 / 媒体库 / 搜索 / 收藏）↔ 内容列表 ↔ 详情配置」之间自由穿梭。
-- **Multi-Server & Settings / 多服务器与设置**：支持多服务器切换、别名编辑、固定 `DeviceId` 持久化、全局与单服独立 `User-Agent`、中英双语 i18n 实时切换。
-- **Library Filtering & Persistence / 精准筛选与分类固化**：支持入库时间 / 上映年份 / 评分 / 名称 / 随机排序、升降序、自定义年份区间（如 `1995-2005`）、类型云过滤，每个媒体库分类独立持久化。
-- **Multi-Day Disk Cache & Debounce / 多天本地磁盘缓存与防抖**：海报（30 天）、分类 / 类型 / 季集 / 详情 / 相似推荐（7 天）、分页 / 搜索（3 天），配合 300ms 防抖与并发锁大幅降低服务器请求压力；任意页面按 `r` 强制刷新。
-- **Sixel HD Cover Art / Sixel 高清封面**：在 Windows Terminal、KDE Konsole (CachyOS)、iTerm2、WezTerm 等终端原生渲染像素级高清封面。
-- **MPV Hardware Decoding + 60fps + Heartbeat / 硬件解码、插帧与心跳同步**：按平台自动启用 `d3d11va` / `videotoolbox` / `auto-safe` 硬解、原生 60fps 平滑插帧、每秒实时显示缓冲进度与网速，并每 10 秒通过 IPC 上报 Emby 播放心跳实现多端续播。
+A lightweight, single-binary terminal media client for **Emby** and **Jellyfin**, built with **Go + Bubble Tea + MPV** for **Windows**, **macOS (Apple Silicon & Intel)**, and **Linux**.
 
 ---
 
-## Prerequisites / 依赖安装
+## Features
+
+- **Single Static Binary**: Compiled with `CGO_ENABLED=0` (~10 MB) with zero runtime dependencies other than `mpv`.
+- **3-Tier Arrow-Key Navigation**: Effortlessly navigate across the top server bar, tab bar (Resume / Libraries / Search / Favorites), item lists, and playback details using only `↑ ↓ ← →`.
+- **Multi-Server & Settings**: Switch between multiple servers, set custom aliases, persist a stable `DeviceId`, configure global or per-server `User-Agent`, and toggle UI language (`en` / `zh`) live.
+- **Library Filtering & Persistence**: Sort by date added, release year, rating, title, or random; toggle ascending/descending; filter by custom year ranges (e.g. `1995-2005`) and genres — all saved independently per library.
+- **Multi-Day Disk Cache & Debounce**: Local disk caching for posters (30 days), categories / genres / seasons / episodes / details / similar titles (7 days), and library pages / search results (3 days), paired with 300ms debounce and in-flight request deduplication. Press `r` anywhere to force refresh.
+- **Sixel HD Cover Art**: Renders crisp native Sixel cover artwork in supported terminals (Windows Terminal, KDE Konsole, iTerm2, WezTerm, etc.).
+- **MPV Hardware Decoding, 60fps & Heartbeat Sync**: Automatically selects platform hardware decoding (`d3d11va` / `videotoolbox` / `auto-safe`), supports optional 60fps motion interpolation, displays live buffer progress & download speed via MPV IPC, and reports playback heartbeats every 10 seconds for cross-device resume.
+
+---
+
+## Prerequisites
 
 Only [`mpv`](https://mpv.io/) is required on your system:
 
@@ -30,55 +35,59 @@ Only [`mpv`](https://mpv.io/) is required on your system:
 
 ---
 
-## Installation / 安装与使用
+## Installation
 
-### 1. Download Binary / 直接下载二进制
-Download the pre-built archive for your platform from [GitHub Releases](https://github.com/toSuite/kage/releases).
+### 1. Download Pre-built Binary
+Download the archive for your platform from [GitHub Releases](https://github.com/toSuite/kage/releases).
 
-### 2. Install via Go / 通过 Go 一键安装
+### 2. Install via Go
 ```bash
 go install github.com/toSuite/kage@latest
 ```
 
-### 3. Build from Source / 源码编译
+### 3. Build from Source
 ```bash
 go build -o kage .
 ```
 
+---
+
+## Usage
+
 ```bash
-kage          # Launch interactive TUI / 启动交互界面
-kage login    # Add or sign in to a server / 添加或登录服务器
-kage config   # Show config file path / 显示配置文件路径
-kage version  # Show version / 显示版本信息
+kage          # Launch interactive TUI
+kage login    # Add or sign in to a server
+kage config   # Print config file path
+kage version  # Print version
 ```
 
 ---
 
-## Keybindings / 快捷键速查
+## Keybindings
 
 | Context | Key | Action |
 | :--- | :--- | :--- |
-| **Global / 通用** | `↑` / `↓` (`k` / `j`) | Move cursor (top of list → tabs/sort bar → server bar; bottom of library → auto next page) |
+| **Global** | `↑` / `↓` (`k` / `j`) | Move cursor (top of list → tabs/sort bar → server bar; bottom of library → auto next page) |
 | | `←` / `→` (`h` / `l`) | Back / Previous page / Enter detail / Cycle options |
-| | `Enter` | Confirm / Instant Play |
+| | `Enter` | Confirm / Play |
 | | `f` | Toggle cloud favorite (`♥`) |
-| | `r` | Clear current cache & force refresh |
+| | `r` | Clear current view cache & force refresh |
 | | `s` | Open **Settings** (Servers, Global User-Agent, Language, Default 60fps, Clear Cache) |
 | | `q` / `Ctrl+C` | Quit |
-| **Home / 首页** | `1` / `2` / `3` / `4` | Resume / Libraries / Search / Favorites |
+| **Home** | `1` / `2` / `3` / `4` | Switch to Resume / Libraries / Search / Favorites |
 | | `/` | Focus search input |
-| **Library / 媒体库** | `o` / `O` | Cycle sort field / Toggle ascending & descending |
-| | `y` / `Y` | Cycle year preset / Custom year range (`1995-2005`, `2020-`, `-1989`) |
+| **Library** | `o` / `O` | Cycle sort field / Toggle ascending & descending |
+| | `y` / `Y` | Cycle year preset / Enter custom year range (`1995-2005`, `2020-`, `-1989`) |
 | | `g` / `G` | Open genre filter / Clear genre filter |
 | | `[` / `]` or `PgUp`/`PgDn` | Previous / Next page |
-| **Detail / 详情页** | `→` | Play now (default focus) or cycle Source / Audio / Subtitle / 60fps |
+| **Detail** | `→` | Play now (default focus) or cycle Source / Audio / Subtitle / 60fps |
 | | `m` | Open **More Like This** (Similar titles) |
 
 ---
 
-## Persistence & Cache / 数据与缓存路径
+## Configuration & Cache Paths
 
-All runtime data is stored in OS-standard user directories and kept outside the repository:
+All runtime data is stored in OS-standard user directories:
 
 - **Config (`config.json`, mode `0600`)**:
   - Windows: `%AppData%\kage\config.json`
@@ -91,27 +100,22 @@ All runtime data is stored in OS-standard user directories and kept outside the 
 
 ---
 
-## Project Layout / 项目结构
+## Project Layout
 
 ```text
 kage/
 ├── main.go                     # CLI entry point
 ├── internal/
-│   ├── config/                 # Persistent multi-server config & library filters
+│   ├── config/                 # Persistent multi-server config & per-library filters
 │   ├── emby/                   # Emby/Jellyfin REST client, heartbeat & disk cache
-│   ├── i18n/                   # Built-in zh/en localization
+│   ├── i18n/                   # Built-in en/zh localization
 │   ├── player/                 # MPV launcher, live buffer telemetry & cross-platform IPC
 │   └── tui/                    # Bubble Tea views (model, commands, browse, settings, playconfig, Sixel cover)
 └── .github/workflows/
     ├── ci.yml                  # PR/push CI: gofmt, vet, race tests, golangci-lint, Windows test & cross-build
-    └── release.yml             # Tag (v*) / manual multi-platform Release builder
+    └── release.yml             # GoReleaser multi-platform release pipeline on v* tags
 ```
 
-## Release / 发版流程
+## License
 
-Push a semantic version tag to trigger automated builds for Windows, macOS (arm64/amd64), and Linux (amd64/arm64):
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
+[MIT](LICENSE)
